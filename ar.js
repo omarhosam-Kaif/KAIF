@@ -232,6 +232,10 @@
     "We couldn't place your order. Please try again.": "تعذّر إرسال طلبك. حاول مرة أخرى.",
     "Dismiss": "إغلاق", "01x xxxx xxxx": "01x xxxx xxxx",
 
+    "Play & Win": "العب واكسب", "Prize code": "كود الجائزة", "Code from Catch the Beans": "الكود من لعبة التقط البن",
+    "Apply": "تطبيق", "Please type your code.": "من فضلك اكتب الكود.",
+    "This code is not valid or has expired": "الكود ده مش صالح أو انتهت مدته",
+    "This code belongs to a different phone number": "الكود ده مرتبط برقم موبايل تاني",
     "Pay with InstaPay": "ادفع عبر إنستاباي",
     "Scan the QR code with your InstaPay app, or send to:": "امسح رمز QR بتطبيق إنستاباي، أو أرسل إلى:",
     "Copy": "نسخ", "Copied ✓": "تم النسخ ✓", "Open InstaPay": "افتح إنستاباي",
@@ -305,6 +309,14 @@
     if (m) return m[1] ? "شكرًا يا " + m[1] + "!" : "شكرًا لك!";
     m = n.match(/^\(coffee EGP ([\d,.]+) \+ delivery EGP ([\d,.]+)\)$/);
     if (m) return "(القهوة " + m[1] + " ج.م + التوصيل " + m[2] + " ج.م)";
+    m = n.match(/^applied: (\d+)% off your coffee\.$/);
+    if (m) return "تم تطبيقه: خصم " + m[1] + "% على القهوة.";
+    m = n.match(/^Prize code \((\d+)% off\)$/);
+    if (m) return "كود الجائزة (خصم " + m[1] + "%)";
+    m = n.match(/^-EGP ([\d,.]+)$/);
+    if (m) return "- " + m[1] + " ج.م";
+    m = n.match(/^\(coffee EGP ([\d,.]+) - prize code EGP ([\d,.]+) \+ delivery EGP ([\d,.]+)\)$/);
+    if (m) return "(القهوة " + m[1] + " ج.م - كود الجائزة " + m[2] + " ج.م + التوصيل " + m[3] + " ج.م)";
     m = n.match(/^Pay to InstaPay:$/);
     if (m) return "حوّل إلى إنستاباي:";
     if (n === "Put your order number in the reference.") return "اكتب رقم طلبك في خانة المرجع.";

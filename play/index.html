@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Catch the Beans – play and win | KAIF</title>
+<meta name="description" content="Play Catch the Beans, climb the weekly leaderboard and win 4 bags of Tal2eema or a discount on your KAIF order.">
+<link rel="canonical" href="https://kaifcoffee.net/play/">
+<meta property="og:title" content="Catch the Beans | KAIF">
+<meta property="og:description" content="Catch the beans, beat the leaderboard, win free coffee.">
+<meta property="og:image" content="https://kaifcoffee.net/og-image.jpg">
+<link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png">
+<style>
+:root{--ink:#1f2a2e;--soft:#5b6a6f;--teal:#6BADBE;--teal-dark:#4A8A9E;--beige:#C9A876;--cream:#f4ede1;--line:#e6e2da;--danger:#b4493c}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,Tahoma,sans-serif;background:var(--cream);color:var(--ink);min-height:100vh;-webkit-tap-highlight-color:transparent}
+html[dir="rtl"] body{font-family:Tahoma,"Segoe UI",system-ui,sans-serif}
+header{display:flex;align-items:center;justify-content:space-between;padding:12px 18px;background:#fff;border-bottom:1px solid var(--line)}
+header a.logo{font-weight:800;letter-spacing:.14em;color:var(--teal-dark);text-decoration:none;font-size:22px}
+.lang{border:1px solid var(--line);background:#fff;border-radius:999px;padding:6px 14px;font:inherit;font-weight:600;cursor:pointer}
+main{max-width:460px;margin:0 auto;padding:16px 14px 40px}
+h1{font-size:26px;text-align:center;margin:6px 0 4px}
+.sub{text-align:center;color:var(--soft);margin-bottom:14px;line-height:1.5}
+.card{background:#fff;border:1px solid var(--line);border-radius:16px;padding:16px;margin-bottom:14px}
+.prizes{list-style:none;display:grid;gap:8px}
+.prizes li{display:flex;gap:10px;align-items:center;padding:10px 12px;border-radius:12px;background:var(--cream)}
+.prizes b{min-width:56px}
+label{display:block;font-weight:600;font-size:14px;margin:10px 0 4px}
+input{width:100%;padding:12px;border:1px solid var(--line);border-radius:10px;font:inherit;font-size:16px}
+button.big{width:100%;margin-top:14px;padding:14px;border:0;border-radius:12px;background:var(--teal-dark);color:#fff;font:inherit;font-weight:700;font-size:17px;cursor:pointer}
+button.big:disabled{opacity:.6}
+.err{color:var(--danger);margin-top:10px;font-size:14px}
+.how{font-size:14px;color:var(--soft);line-height:1.7;margin-top:10px}
+#stage{display:none}
+.hud{display:flex;justify-content:space-between;font-weight:800;font-size:20px;padding:0 4px 8px}
+canvas{width:100%;display:block;border-radius:16px;background:linear-gradient(#cfe6ec,#6BADBE);touch-action:none;box-shadow:0 6px 18px rgba(0,0,0,.12)}
+#result{display:none;text-align:center}
+.score{font-size:54px;font-weight:800;color:var(--teal-dark);line-height:1.1}
+table{width:100%;border-collapse:collapse;margin-top:8px}
+td{padding:8px 6px;border-bottom:1px solid var(--line)}
+td:last-child{text-align:end;font-weight:700}
+.me{background:#fff7e3}
+.fine{font-size:12px;color:var(--soft);margin-top:10px;line-height:1.6;text-align:center}
+a.shop{display:inline-block;margin-top:10px;color:var(--teal-dark);font-weight:700}
+</style>
+</head>
+<body>
+<header><a class="logo" href="/">KAIF</a><button class="lang" id="langBtn" type="button">عربي</button></header>
+<main>
+  <h1 data-t="title">Catch the Beans</h1>
+  <p class="sub" data-t="sub">Catch the beans in the cat's cup for 30 seconds. Top 3 every week win!</p>
+
+  <section class="card" id="intro">
+    <ul class="prizes">
+      <li><b>🥇 1st</b><span data-t="p1">4 bags of Tal2eema</span></li>
+      <li><b>🥈 2nd</b><span data-t="p2">10% off your KAIF order</span></li>
+      <li><b>🥉 3rd</b><span data-t="p3">5% off your KAIF order</span></li>
+    </ul>
+    <label for="pName" data-t="name">Your first name</label>
+    <input id="pName" maxlength="40" autocomplete="given-name">
+    <label for="pPhone" data-t="phone">Mobile number (so we can contact winners)</label>
+    <input id="pPhone" type="tel" inputmode="tel" autocomplete="tel" placeholder="01XXXXXXXXX">
+    <button class="big" id="playBtn" type="button" data-t="play">Play</button>
+    <div class="err" id="err"></div>
+    <p class="how" data-t="how">🟤 Bean +10 &nbsp; 🟡 Golden bean +30 &nbsp; ⚫ Burnt bean −15<br>Move the cat with your finger or the arrow keys. 3 plays a day. The week resets every Monday.</p>
+  </section>
+
+  <section id="stage">
+    <div class="hud"><span><span data-t="score">Score</span>: <span id="hScore">0</span></span><span id="hTime">30</span></div>
+    <canvas id="cv" width="360" height="520"></canvas>
+  </section>
+
+  <section class="card" id="result">
+    <div data-t="yourScore">Your score</div>
+    <div class="score" id="rScore">0</div>
+    <p id="rMsg" style="margin:6px 0 10px"></p>
+    <button class="big" id="againBtn" type="button" data-t="again">Play again</button>
+    <a class="shop" href="/#shop" data-t="shop">Shop KAIF coffee →</a>
+  </section>
+
+  <section class="card">
+    <b data-t="board">This week's leaderboard</b>
+    <table id="board"></table>
+    <p class="fine" data-t="fine">Winners are contacted by WhatsApp or phone on Monday. Discount codes work for 14 days, only with the winner's phone number. Scores are checked by KAIF.</p>
+  </section>
+</main>
+
+<script>
+var SB="https://snkzghazwdmhvomtythb.supabase.co",KEY="sb_publishable_HxC3TGER6J4J4CVheOgakg_VJuqXHLu";
+var T={
+ en:{title:"Catch the Beans",sub:"Catch the beans in the cat's cup for 30 seconds. Top 3 every week win!",p1:"4 bags of Tal2eema",p2:"10% off your KAIF order",p3:"5% off your KAIF order",name:"Your first name",phone:"Mobile number (so we can contact winners)",play:"Play",how:"🟤 Bean +10 &nbsp; 🟡 Golden bean +30 &nbsp; ⚫ Burnt bean −15<br>Move the cat with your finger or the arrow keys. 3 plays a day. The week resets every Monday.",score:"Score",yourScore:"Your score",again:"Play again",shop:"Shop KAIF coffee →",board:"This week's leaderboard",fine:"Winners are contacted by WhatsApp or phone on Monday. Discount codes work for 14 days, only with the winner's phone number. Scores are checked by KAIF.",
+  empty:"No scores yet. Be the first!",best:"Your best this week",rank:"Your rank",left:"plays left today",wait:"Starting…",bad:"Something went wrong. Please try again.",ranked:"You are #"},
+ ar:{title:"التقط البن",sub:"التقط حبوب البن في كوب القط لمدة 30 ثانية. أفضل 3 كل أسبوع بيكسبوا!",p1:"4 أكياس تلقيمة",p2:"خصم 10% على طلبك من KAIF",p3:"خصم 5% على طلبك من KAIF",name:"اسمك الأول",phone:"رقم الموبايل (علشان نتواصل مع الفائزين)",play:"العب",how:"🟤 حبة بن +10 &nbsp; 🟡 حبة دهبية +30 &nbsp; ⚫ حبة محروقة −15<br>حرّك القط بصباعك أو بأسهم الكيبورد. 3 محاولات في اليوم. الأسبوع بيبدأ من جديد كل يوم اتنين.",score:"النقاط",yourScore:"نقاطك",again:"العب تاني",shop:"تسوّق قهوة KAIF ←",board:"ترتيب الأسبوع ده",fine:"بنتواصل مع الفائزين على واتساب أو بالتليفون يوم الاتنين. أكواد الخصم شغالة 14 يوم ومع رقم الفايز بس. KAIF بتراجع النتايج.",
+  empty:"لسه مفيش نتايج. كن أول واحد!",best:"أحسن نتيجة ليك الأسبوع ده",rank:"ترتيبك",left:"محاولات فاضلة النهاردة",wait:"جاري البدء…",bad:"حصلت مشكلة. جرّب تاني.",ranked:"ترتيبك #"}
+};
+var L="en";try{var q=location.search.match(/[?&]lang=(ar|en)/);L=q?q[1]:(localStorage.getItem("kaif-lang")||"en");localStorage.setItem("kaif-lang",L);}catch(e){}
+function t(k){return T[L][k]||T.en[k]||k}
+function applyLang(){document.documentElement.lang=L;document.documentElement.dir=L==="ar"?"rtl":"ltr";
+ document.querySelectorAll("[data-t]").forEach(function(e){e.innerHTML=t(e.getAttribute("data-t"))});
+ document.getElementById("langBtn").textContent=L==="ar"?"English":"عربي";
+ var ps=document.querySelectorAll(".prizes b");if(ps.length){ps[0].textContent=L==="ar"?"🥇 الأول":"🥇 1st";ps[1].textContent=L==="ar"?"🥈 التاني":"🥈 2nd";ps[2].textContent=L==="ar"?"🥉 التالت":"🥉 3rd";}
+ loadBoard();}
+document.getElementById("langBtn").onclick=function(){L=L==="ar"?"en":"ar";try{localStorage.setItem("kaif-lang",L)}catch(e){}applyLang();};
+
+function $(i){return document.getElementById(i)}
+function rpc(n,b){return fetch(SB+"/rest/v1/rpc/"+n,{method:"POST",headers:{apikey:KEY,"Content-Type":"application/json"},body:JSON.stringify(b||{})}).then(function(r){return r.json().then(function(d){if(!r.ok)throw new Error(d.message||t("bad"));return d;})});}
+var myName="";
+function loadBoard(){rpc("game_leaderboard").then(function(rows){
+  var h="";rows.forEach(function(r){var m=r.rank===1?"🥇":r.rank===2?"🥈":r.rank===3?"🥉":r.rank;
+   h+='<tr class="'+(myName&&r.name===myName?"me":"")+'"><td>'+m+'</td><td>'+String(r.name).replace(/[<>&]/g,"")+'</td><td>'+r.score+'</td></tr>';});
+  $("board").innerHTML=h||'<tr><td>'+t("empty")+'</td></tr>';}).catch(function(){});}
+
+/* ---------------- game ---------------- */
+var cv=$("cv"),cx=cv.getContext("2d"),W=360,H=520;
+var cat=new Image();cat.src="/cat-hero.png";
+var token=null,running=false,score=0,tLeft=30,startAt=0,items=[],px=W/2,targetX=W/2,lastSpawn=0,last=0;
+var CW=120,CH=120;
+function spawn(now){
+  var r=Math.random(),type=r<.12?"gold":(r<.3?"burnt":"bean");
+  var el=(now-startAt)/1000;
+  items.push({x:24+Math.random()*(W-48),y:-20,type:type,vy:150+el*4+Math.random()*50,rot:Math.random()*6});
+}
+function bean(x,y,rot,type){
+  cx.save();cx.translate(x,y);cx.rotate(rot);
+  var c=type==="gold"?["#f6c945","#c99a1a"]:type==="burnt"?["#2b2b2b","#000"]:["#7a4a2a","#4a2a14"];
+  var g=cx.createLinearGradient(-12,-16,12,16);g.addColorStop(0,c[0]);g.addColorStop(1,c[1]);
+  cx.fillStyle=g;cx.beginPath();cx.ellipse(0,0,12,17,0,0,7);cx.fill();
+  cx.strokeStyle=type==="burnt"?"#555":"rgba(0,0,0,.45)";cx.lineWidth=2;cx.beginPath();cx.moveTo(0,-14);cx.quadraticCurveTo(7,0,0,14);cx.stroke();
+  if(type==="gold"){cx.strokeStyle="rgba(255,255,255,.8)";cx.lineWidth=2;cx.beginPath();cx.arc(-3,-6,4,3.4,5);cx.stroke();}
+  cx.restore();}
+function draw(){
+  cx.clearRect(0,0,W,H);
+  items.forEach(function(i){bean(i.x,i.y,i.rot,i.type)});
+  var y=H-CH-6;if(cat.complete)cx.drawImage(cat,px-CW/2,y,CW,CH);
+  if(pops.length){cx.font="bold 20px system-ui";cx.textAlign="center";pops=pops.filter(function(p){p.t-=1;cx.globalAlpha=Math.max(p.t/30,0);cx.fillStyle=p.c;cx.fillText(p.s,p.x,p.y-(30-p.t));cx.globalAlpha=1;return p.t>0;});}
+}
+var pops=[];
+function frame(now){
+  if(!running)return;
+  var dt=Math.min((now-last)/1000,.05);last=now;
+  var el=(now-startAt)/1000;tLeft=Math.max(0,30-el);
+  px+=(targetX-px)*Math.min(1,dt*14);
+  if(now-lastSpawn>Math.max(330,620-el*9)){spawn(now);lastSpawn=now;}
+  var cupL=px-34,cupR=px+34,cupT=H-CH-6+58,cupB=H-12;
+  items=items.filter(function(i){
+    i.y+=i.vy*dt;i.rot+=dt*2;
+    if(i.y>cupT&&i.y<cupB&&i.x>cupL&&i.x<cupR){
+      var d=i.type==="gold"?30:i.type==="burnt"?-15:10;score=Math.max(0,score+d);
+      pops.push({x:i.x,y:cupT,t:30,s:(d>0?"+":"")+d,c:d>0?(i.type==="gold"?"#c99a1a":"#fff"):"#b4493c"});
+      if(navigator.vibrate&&d<0)navigator.vibrate(40);
+      return false;}
+    return i.y<H+30;});
+  $("hScore").textContent=score;$("hTime").textContent=Math.ceil(tLeft)+"s";
+  draw();
+  if(tLeft<=0){finish();return;}
+  requestAnimationFrame(frame);}
+function pos(e){var r=cv.getBoundingClientRect();var x=(e.touches?e.touches[0].clientX:e.clientX)-r.left;targetX=Math.max(CW/2-20,Math.min(W-CW/2+20,x*W/r.width));}
+cv.addEventListener("pointermove",function(e){pos(e)});cv.addEventListener("pointerdown",function(e){pos(e)});
+cv.addEventListener("touchmove",function(e){e.preventDefault();pos(e)},{passive:false});
+window.addEventListener("keydown",function(e){if(!running)return;if(e.key==="ArrowLeft")targetX=Math.max(40,targetX-50);if(e.key==="ArrowRight")targetX=Math.min(W-40,targetX+50);});
+
+function begin(){
+  var n=$("pName").value.trim(),p=$("pPhone").value.trim();$("err").textContent="";
+  $("playBtn").disabled=true;$("playBtn").textContent=t("wait");
+  rpc("game_start",{p_name:n,p_phone:p}).then(function(d){
+    token=d.token;myName=n.split(" ")[0];
+    try{localStorage.setItem("kaif-game",JSON.stringify({n:n,p:p}))}catch(e){}
+    $("intro").style.display="none";$("result").style.display="none";$("stage").style.display="block";
+    score=0;items=[];pops=[];px=targetX=W/2;tLeft=30;
+    $("hScore").textContent="0";
+    var now=performance.now();startAt=lastSpawn=last=now;running=true;requestAnimationFrame(frame);
+  }).catch(function(e){$("err").textContent=e.message;}).then(function(){$("playBtn").disabled=false;$("playBtn").textContent=t("play");});
+}
+function finish(){
+  running=false;$("stage").style.display="none";$("result").style.display="block";
+  $("rScore").textContent=score;$("rMsg").textContent="…";
+  rpc("game_finish",{p_token:token,p_score:score}).then(function(d){
+    $("rMsg").innerHTML=t("best")+": <b>"+d.best+"</b><br>"+t("ranked")+d.rank;loadBoard();
+  }).catch(function(e){$("rMsg").textContent=e.message;});
+}
+$("playBtn").onclick=begin;
+$("againBtn").onclick=function(){$("result").style.display="none";$("intro").style.display="block";window.scrollTo(0,0);};
+try{var sv=JSON.parse(localStorage.getItem("kaif-game")||"null");if(sv){$("pName").value=sv.n||"";$("pPhone").value=sv.p||"";}}catch(e){}
+applyLang();
+</script>
+</body>
+</html>

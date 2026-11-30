@@ -199,6 +199,7 @@ header{position:sticky;top:0;z-index:50;background:var(--white);border-bottom:1p
 .remove{background:none;border:0;color:var(--danger);font-size:13px;cursor:pointer;margin-top:8px;padding:0}
 .cart-empty{text-align:center;color:var(--ink-soft);padding:70px 0}
 .sum-row{display:flex;justify-content:space-between;font-weight:600;font-size:15px;margin-bottom:6px}
+.code-row{display:flex;gap:8px}.code-row input{flex:1;padding:10px 12px;border:1px solid var(--line);border-radius:10px;font:inherit;text-transform:uppercase}.btn-code{padding:10px 16px;border:0;border-radius:10px;background:var(--teal-dark);color:#fff;font-weight:600;cursor:pointer}
 .sum-row.total{font-size:18px;font-weight:700;margin:10px 0 14px;padding-top:10px;border-top:1px solid var(--line)}
 .sum-row small{font-weight:400;color:var(--ink-soft)}
 .primary-btn{width:100%;padding:14px;border:0;border-radius:8px;background:var(--beige);color:var(--ink);font-weight:700;font-size:16px;cursor:pointer;transition:background .2s}
@@ -769,6 +770,7 @@ html[dir="rtl"] .card-img::after{left:50%}
     <ul class="nav-links" id="navLinks">
       <li class="shop-menu"><a href="#shop" id="shopMenuBtn" aria-haspopup="true" aria-expanded="false">Shop</a><div class="shop-pop" role="menu"><button type="button" role="menuitem" id="coffeeToggle" aria-expanded="false">Coffee</button><div class="shop-sub" id="shopSub"></div><a href="#shop" role="menuitem" data-filter-link="brewing" data-close-menu>Brewing tools</a><a href="#shop" role="menuitem" data-filter-link="barista" data-close-menu>Barista tools</a></div></li>
       <li><a href="/guides/">Guides</a></li>
+      <li><a href="/play/">Play &amp; Win</a></li>
       <li><a href="#about">About</a></li>
       <li><a href="#contact">Contact</a></li>
     </ul>
@@ -1363,6 +1365,8 @@ let orderResult = null;
 let payMethod = "cash_on_delivery";
 const INSTAPAY_HANDLE = "omarhosam4689@instapay";
 const INSTAPAY_LINK = "https://ipn.eg/S/omarhosam4689/instapay/7OPg2y";
+let prizeCode = null; // {code, percent}
+let codeMsg = "";
 let paidWith = "cash_on_delivery";
 function instapayBox(amount, orderNo){
   return `<div class="ip-box">
@@ -1538,13 +1542,45 @@ function renderReviewStep(){
       ${payMethod === "instapay" ? instapayBox(t.coffee + (fee || 0), "") : ""}
       <label class="pay-opt disabled"><input type="radio" disabled> Card <span class="soon">Coming soon</span></label>
     </div>
+    <div class="review-box"><h3>Prize code</h3>
+      ${prizeCode
+        ? `<p><strong>${esc(prizeCode.code)}</strong> applied: ${prizeCode.percent}% off your coffee. <button type="button" class="remove" data-code-remove>Remove</button></p>`
+        : `<div class="code-row"><input id="codeInput" placeholder="Code from Catch the Beans" maxlength="20" autocomplete="off"><button type="button" class="btn-code" data-code-apply>Apply</button></div>`}
+      ${codeMsg ? `<p class="err" style="margin-top:6px">${esc(codeMsg)}</p>` : ""}
+    </div>
     ${formError ? `<div class="err">${esc(formError)}</div>` : ""}`;
+  const disc = prizeCode ? Math.round(t.coffee * prizeCode.percent) / 100 : 0;
   $("drawerFoot").innerHTML = `
     <div class="sum-row"><span>Coffee</span><span>${money(t.coffee)}</span></div>
+    ${disc ? `<div class="sum-row"><span>Prize code (${prizeCode.percent}% off)</span><span>-${money(disc)}</span></div>` : ""}
     <div class="sum-row"><span>Delivery <small>(${esc(details.gov)})</small></span><span>${fee === null ? "&ndash;" : money(fee)}</span></div>
-    <div class="sum-row total"><span>Total</span><span>${fee === null ? "NA" : money(t.coffee + fee)}</span></div>
+    <div class="sum-row total"><span>Total</span><span>${fee === null ? "NA" : money(t.coffee - disc + fee)}</span></div>
     <button class="primary-btn" type="button" data-go="place" ${placing ? "disabled" : ""}>${placing ? "Placing your order..." : "Place order"}</button>`;
 }
+
+
+/* Prize code from the Catch the Beans game */
+async function applyPrizeCode(){
+  const el = $("codeInput");
+  const code = el ? el.value.trim().toUpperCase() : "";
+  if (!code) { codeMsg = "Please type your code."; renderReviewStep(); return; }
+  codeMsg = "";
+  try {
+    const res = await fetch(SUPABASE_URL + "/rest/v1/rpc/check_prize_code", {
+      method: "POST",
+      headers: { apikey: SUPABASE_KEY, "Content-Type": "application/json" },
+      body: JSON.stringify({ p_code: code, p_phone: details.phone })
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.message || "This code is not valid.");
+    prizeCode = { code, percent: Number(data.percent) || 0 };
+  } catch (err) { codeMsg = err.message; }
+  renderReviewStep();
+}
+document.addEventListener("click", function(e){
+  if (e.target.closest && e.target.closest("[data-code-apply]")) applyPrizeCode();
+  else if (e.target.closest && e.target.closest("[data-code-remove]")) { prizeCode = null; codeMsg = ""; renderReviewStep(); }
+});
 
 async function placeOrder(){
   if (placing) return;
@@ -1564,7 +1600,7 @@ async function placeOrder(){
         p_governorate: details.gov, p_area: details.area, p_street: details.street.trim(),
         p_building: details.building.trim() || null, p_floor: details.floor.trim() || null,
         p_apartment: details.apartment.trim() || null, p_landmark: details.landmark.trim() || null,
-        p_notes: details.notes.trim() || null, p_items: items, p_payment_method: payMethod
+        p_notes: details.notes.trim() || null, p_items: items, p_payment_method: payMethod, p_code: prizeCode ? prizeCode.code : null
       })
     });
     const data = await res.json().catch(() => ({}));
@@ -1574,6 +1610,7 @@ async function placeOrder(){
     saveDetails();
     saveLastOrder(cart.map(i => ({ id: i.id, qty: i.qty })));
     cart = []; saveCart(); updateCartBadge();
+    prizeCode = null; codeMsg = "";
     step = "done";
   } catch (err) {
     formError = err.message || "We couldn't place your order. Please try again.";
@@ -1605,7 +1642,7 @@ function renderDoneStep(){
       <h3>Thank you, ${esc(details.name.split(" ")[0])}!</h3>
       <p>Your order has been received.</p>
       <div class="order-no">${esc(r.order_number || "")}</div>
-      <p>Total: <strong>${money(r.total || 0)}</strong><br>(coffee ${money(r.subtotal || 0)} + delivery ${money(r.shipping_fee || 0)})</p>
+      <p>Total: <strong>${money(r.total || 0)}</strong><br>(coffee ${money(r.subtotal || 0)}${r.discount ? " - prize code " + money(r.discount) : ""} + delivery ${money(r.shipping_fee || 0)})</p>
       ${paidWith === "instapay" ? instapayBox(r.total || 0, r.order_number || "") : ""}
       <p style="margin-top:14px">We'll call or WhatsApp you on <strong>${esc(details.phone)}</strong> to confirm your delivery.</p>
       ${wa}
