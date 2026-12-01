@@ -770,7 +770,6 @@ html[dir="rtl"] .card-img::after{left:50%}
     <ul class="nav-links" id="navLinks">
       <li class="shop-menu"><a href="#shop" id="shopMenuBtn" aria-haspopup="true" aria-expanded="false">Shop</a><div class="shop-pop" role="menu"><button type="button" role="menuitem" id="coffeeToggle" aria-expanded="false">Coffee</button><div class="shop-sub" id="shopSub"></div><a href="#shop" role="menuitem" data-filter-link="brewing" data-close-menu>Brewing tools</a><a href="#shop" role="menuitem" data-filter-link="barista" data-close-menu>Barista tools</a></div></li>
       <li><a href="/guides/">Guides</a></li>
-      <li><a href="/play/">Play &amp; Win</a></li>
       <li><a href="#about">About</a></li>
       <li><a href="#contact">Contact</a></li>
     </ul>
@@ -1365,6 +1364,7 @@ let orderResult = null;
 let payMethod = "cash_on_delivery";
 const INSTAPAY_HANDLE = "omarhosam4689@instapay";
 const INSTAPAY_LINK = "https://ipn.eg/S/omarhosam4689/instapay/7OPg2y";
+const GAME_LIVE = false; // set to true to show the prize code box at checkout
 let prizeCode = null; // {code, percent}
 let codeMsg = "";
 let paidWith = "cash_on_delivery";
@@ -1542,12 +1542,12 @@ function renderReviewStep(){
       ${payMethod === "instapay" ? instapayBox(t.coffee + (fee || 0), "") : ""}
       <label class="pay-opt disabled"><input type="radio" disabled> Card <span class="soon">Coming soon</span></label>
     </div>
-    <div class="review-box"><h3>Prize code</h3>
+    ${GAME_LIVE || prizeCode ? `<div class="review-box"><h3>Prize code</h3>
       ${prizeCode
         ? `<p><strong>${esc(prizeCode.code)}</strong> applied: ${prizeCode.percent}% off your coffee. <button type="button" class="remove" data-code-remove>Remove</button></p>`
         : `<div class="code-row"><input id="codeInput" placeholder="Code from Catch the Beans" maxlength="20" autocomplete="off"><button type="button" class="btn-code" data-code-apply>Apply</button></div>`}
       ${codeMsg ? `<p class="err" style="margin-top:6px">${esc(codeMsg)}</p>` : ""}
-    </div>
+    </div>` : ""}
     ${formError ? `<div class="err">${esc(formError)}</div>` : ""}`;
   const disc = prizeCode ? Math.round(t.coffee * prizeCode.percent) / 100 : 0;
   $("drawerFoot").innerHTML = `
